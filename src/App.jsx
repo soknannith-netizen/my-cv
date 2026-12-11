@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DEFAULT_PROFILE_IMAGE } from "./data/portfolioData";
 import Navbar from "./components/Navbar";
 import HeroSection from "./components/HeroSection";
@@ -8,12 +8,77 @@ import ProjectsSection from "./components/ProjectsSection";
 import FooterContact from "./components/FooterContact";
 import Modals from "./components/Modals";
 
+const PROFILE_STORAGE_KEY = "nit_soknan_portfolio_profile_image";
+
+function prepareFullImageDataUrl(dataUrl, maxDimension = 1000) {
+  return new Promise((resolve) => {
+    if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
+      resolve(dataUrl);
+      return;
+    }
+
+    const img = new Image();
+    img.onload = () => {
+      const origW = img.naturalWidth || img.width || 1;
+      const origH = img.naturalHeight || img.height || 1;
+      const ratio = Math.min(1, maxDimension / Math.max(origW, origH));
+      const targetW = Math.max(1, Math.round(origW * ratio));
+      const targetH = Math.max(1, Math.round(origH * ratio));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+
+      const isPng = dataUrl.startsWith("data:image/png");
+      if (!isPng) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, targetW, targetH);
+      }
+
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+      resolve(canvas.toDataURL(isPng ? "image/png" : "image/jpeg", 0.95));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 export default function App() {
   const [activeNav, setActiveNav] = useState("Home");
-  const [profileImage, setProfileImage] = useState(DEFAULT_PROFILE_IMAGE);
+  const [profileImage, setProfileImage] = useState(() => {
+    try {
+      return localStorage.getItem(PROFILE_STORAGE_KEY) || DEFAULT_PROFILE_IMAGE;
+    } catch {
+      return DEFAULT_PROFILE_IMAGE;
+    }
+  });
   const [selectedProject, setSelectedProject] = useState(null);
   const [contactOpen, setContactOpen] = useState(false);
   const [cvModalOpen, setCvModalOpen] = useState(false);
+
+  const handleProfileUpload = async (newImage) => {
+    const fullImage = await prepareFullImageDataUrl(newImage);
+    setProfileImage(fullImage);
+    try {
+      localStorage.setItem(PROFILE_STORAGE_KEY, fullImage);
+    } catch {
+      // ignore localStorage quota errors for very large images
+    }
+  };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROFILE_STORAGE_KEY, profileImage);
+    } catch {
+      // ignore localStorage quota errors
+    }
+  }, [profileImage]);
 
   const isHome = activeNav === "Home";
 
@@ -30,7 +95,7 @@ export default function App() {
         activeNav={activeNav}
         setActiveNav={setActiveNav}
         onOpenCV={() => setCvModalOpen(true)}
-        onUploadProfile={setProfileImage}
+        onUploadProfile={handleProfileUpload}
       />
 
       <main className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 min-h-[70vh]">
@@ -79,6 +144,7 @@ export default function App() {
       </main>
 
       <Modals
+        profileImage={profileImage}
         selectedProject={selectedProject}
         onCloseProject={() => setSelectedProject(null)}
         contactOpen={contactOpen}

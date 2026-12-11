@@ -13,13 +13,13 @@ export default function FooterContact({ onOpenContact }) {
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-200 lg:border-x lg:border-white/10 lg:px-6">
             <a
-              href="mailto:sovann.dara@gmail.com"
+              href="mailto:soknannith@gmail.com"
               className="flex items-center gap-2 hover:text-purple-300"
             >
               <span className="text-purple-400">✉</span>
               <span>soknannith@gmail.com</span>
             </a>
-            <a href="tel:+85512345678" className="flex items-center gap-2 hover:text-purple-300">
+            <a href="tel:+85586486972" className="flex items-center gap-2 hover:text-purple-300">
               <span className="text-purple-400">📞</span>
               <span>+855 86 486 972</span>
             </a>
